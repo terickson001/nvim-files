@@ -103,20 +103,21 @@ vim.g.mapleader = " "
 vim.g.maplocalleader = " "
 
 -- Set to true if you have a Nerd Font installed
-vim.g.have_nerd_font = false
+vim.g.have_nerd_font = true
 
 -- [[ Setting options ]]
 -- See `:help vim.opt`
 -- NOTE: You can change these options as you wish!
 --  For more options, you can see `:help option-list`
 
+vim.opt.swapfile = false
 -- Make line numbers default
 
-vim.opt.number = true
+vim.opt.number = false
 
 -- You can also add relative line numbers, to help with jumping.
 --  Experiment for yourself to see if you like it!
-vim.opt.relativenumber = true
+vim.opt.relativenumber = false
 
 -- Enable mouse mode, can be useful for resizing splits for example!
 vim.opt.mouse = "a"
@@ -141,7 +142,7 @@ vim.opt.ignorecase = true
 vim.opt.smartcase = true
 
 -- Keep signcolumn on by default
-vim.opt.signcolumn = "yes"
+vim.opt.signcolumn = "no"
 
 -- Decrease update time
 vim.opt.updatetime = 250
@@ -195,10 +196,10 @@ vim.keymap.set("n", "<leader>q", vim.diagnostic.setloclist, { desc = "Open diagn
 vim.keymap.set("t", "<Esc><Esc>", "<C-\\><C-n>", { desc = "Exit terminal mode" })
 
 -- TIP: Disable arrow keys in normal mode
-vim.keymap.set("n", "<left>", '<cmd>echo "Use h to move!!"<CR>')
-vim.keymap.set("n", "<right>", '<cmd>echo "Use l to move!!"<CR>')
-vim.keymap.set("n", "<up>", '<cmd>echo "Use k to move!!"<CR>')
-vim.keymap.set("n", "<down>", '<cmd>echo "Use j to move!!"<CR>')
+-- vim.keymap.set("n", "<left>", '<cmd>echo "Use h to move!!"<CR>')
+-- vim.keymap.set("n", "<right>", '<cmd>echo "Use l to move!!"<CR>')
+-- vim.keymap.set("n", "<up>", '<cmd>echo "Use k to move!!"<CR>')
+-- vim.keymap.set("n", "<down>", '<cmd>echo "Use j to move!!"<CR>')
 
 -- Keybinds to make split navigation easier.
 
@@ -250,9 +251,77 @@ vim.opt.rtp:prepend(lazypath)
 -- NOTE: Here is where you install your plugins.
 require("lazy").setup({
 	-- NOTE: Plugins can be added with a link (or for a github repo: 'owner/repo' link).
-	"tpope/vim-sleuth", -- Detect tabstop and shiftwidth automatically
+	--"tpope/vim-sleuth", -- Detect tabstop and shiftwidth automatically
+	{
+		"jim-fx/sudoku.nvim",
+		cmd = "Sudoku",
+		config = function()
+			require("sudoku").setup({
+				-- configuration ...
+			})
+		end,
+	},
+	{
+		"letieu/jira.nvim",
+	},
+	"seandewar/actually-doom.nvim",
+	"alanfortlink/blackjack.nvim",
+	"rktjmp/playtime.nvim",
 
 	"ThePrimeagen/vim-be-good",
+	{
+		"ThePrimeagen/harpoon",
+
+		branch = "harpoon2",
+		dependencies = { "nvim-lua/plenary.nvim" },
+		config = function()
+			local harpoon = require("harpoon")
+			harpoon:setup({
+				settings = {
+					save_on_toggle = false,
+					sync_on_ui_close = false,
+
+					key = function()
+						return vim.loop.cwd() or ""
+					end,
+				},
+			})
+
+			vim.keymap.set("n", "<Leader>a", function()
+				harpoon:list():add()
+			end)
+			vim.keymap.set("n", "<Leader>h", function()
+				harpoon.ui:toggle_quick_menu(harpoon:list())
+			end)
+
+			vim.keymap.set("n", "<C-u>", function()
+				harpoon:list():select(1)
+			end)
+			vim.keymap.set("n", "<C-i>", function()
+				harpoon:list():select(2)
+			end)
+			vim.keymap.set("n", "<C-o>", function()
+				harpoon:list():select(3)
+			end)
+			vim.keymap.set("n", "<C-p>", function()
+				harpoon:list():select(4)
+			end)
+
+			vim.keymap.set("n", "<C-S-H>", function()
+				harpoon:list():prev()
+			end)
+			vim.keymap.set("n", "<C-S-L>", function()
+				harpoon:list():next()
+			end)
+		end,
+	},
+
+	{
+		"nvim-mini/mini.align",
+		config = function()
+			require("mini.align").setup()
+		end,
+	},
 
 	{
 		"akinsho/toggleterm.nvim",
@@ -268,18 +337,20 @@ require("lazy").setup({
 		"mfussenegger/nvim-dap",
 		dependencies = {
 			"rcarriga/nvim-dap-ui",
+			"Pocco81/dap-buddy.nvim",
 			"theHamsta/nvim-dap-virtual-text",
 		},
 		config = function()
 			local dap = require("dap")
-			vim.keymap.set("n", "<Leader>tb", dap.toggle_breakpoint)
-			vim.keymap.set("n", "<F7>", dap.step_into)
-			vim.keymap.set("n", "<F8>", dap.step_over)
+			vim.keymap.set("n", "<Leader>b", dap.toggle_breakpoint)
+			vim.keymap.set("n", "<Leader>gb", dap.run_to_cursor)
+			vim.keymap.set("n", "<F1>", dap.step_into)
+			vim.keymap.set("n", "<F2>", dap.step_over)
 			vim.keymap.set("n", "<F5>", dap.continue)
 
 			dap.adapters.codelldb = {
 				type = "server",
-				host = "192.168.1.89",
+				host = "127.0.0.1",
 				port = "1337",
 				executable = {
 					command = "codelldb",
@@ -295,7 +366,11 @@ require("lazy").setup({
 					type = "codelldb",
 					request = "launch",
 					program = function()
-						local res = vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
+						local res = vim.fn.input({
+							prompt = "Path to executable: ",
+							default = vim.fn.getcwd() .. "/",
+							completion = "file",
+						})
 						local drv = res:match("/mnt/(%a)")
 						if drv ~= nil then
 							res = res:gsub("/mnt/%a", drv:upper() .. ":"):gsub("/", "\\")
@@ -309,19 +384,19 @@ require("lazy").setup({
 			}
 			dap.configurations.odin = dap.configurations.c
 
-			-- 	local dapui = require("dapui")
-			-- 	dap.listeners.before.attach.dapui_config = function()
-			-- 		dapui.open()
-			-- 	end
-			-- 	dap.listeners.before.launch.dapui_config = function()
-			-- 		dapui.open()
-			-- 	end
-			-- 	dap.listeners.before.event_terminated.dapui_config = function()
-			-- 		dapui.close()
-			-- 	end
-			-- 	dap.listeners.before.event_exited.dapui_config = function()
-			-- 		dapui.close()
-			-- 	end
+			local dapui = require("dapui")
+			dap.listeners.before.attach.dapui_config = function()
+				dapui.open()
+			end
+			dap.listeners.before.launch.dapui_config = function()
+				dapui.open()
+			end
+			dap.listeners.before.event_terminated.dapui_config = function()
+				dapui.close()
+			end
+			dap.listeners.before.event_exited.dapui_config = function()
+				dapui.close()
+			end
 		end,
 	},
 	-- NOTE: Plugins can also be added by using a table,
@@ -336,7 +411,14 @@ require("lazy").setup({
 	--    require('Comment').setup({})
 
 	-- "gc" to comment visual regions/lines
-	{ "numToStr/Comment.nvim", opts = {} },
+	{
+		"numToStr/Comment.nvim",
+		config = function()
+			require("Comment").setup()
+			local ft = require("Comment.ft")
+			ft.progress = { "// %s", "/* %s */" }
+		end,
+	},
 
 	-- Here is a more advanced example where we pass configuration
 	-- options to `gitsigns.nvim`. This is equivalent to the following Lua:
@@ -384,12 +466,24 @@ require("lazy").setup({
 
 			-- Document existing key chains
 
-			require("which-key").register({
-				["<leader>c"] = { name = "[C]ode", _ = "which_key_ignore" },
-				["<leader>d"] = { name = "[D]ocument", _ = "which_key_ignore" },
-				["<leader>r"] = { name = "[R]ename", _ = "which_key_ignore" },
-				["<leader>s"] = { name = "[S]earch", _ = "which_key_ignore" },
-				["<leader>w"] = { name = "[W]orkspace", _ = "which_key_ignore" },
+			-- require("which-key").register({
+			-- 	["<leader>c"] = { name = "[C]ode", _ = "which_key_ignore" },
+			-- 	["<leader>d"] = { name = "[D]ocument", _ = "which_key_ignore" },
+			-- 	["<leader>r"] = { name = "[R]ename", _ = "which_key_ignore" },
+			-- 	["<leader>s"] = { name = "[S]earch", _ = "which_key_ignore" },
+			-- 	["<leader>w"] = { name = "[W]orkspace", _ = "which_key_ignore" },
+			-- })
+			require("which-key").add({
+				{ "<leader>c", group = "[C]ode" },
+				{ "<leader>c_", hidden = true },
+				{ "<leader>d", group = "[D]ocument" },
+				{ "<leader>d_", hidden = true },
+				{ "<leader>r", group = "[R]ename" },
+				{ "<leader>r_", hidden = true },
+				{ "<leader>s", group = "[S]earch" },
+				{ "<leader>s_", hidden = true },
+				{ "<leader>w", group = "[W]orkspace" },
+				{ "<leader>w_", hidden = true },
 			})
 		end,
 	},
@@ -549,7 +643,7 @@ require("lazy").setup({
 		},
 		opts = {
 			diagnostics = {
-				update_in_insert = true,
+				update_in_insert = false,
 			},
 			inlay_hints = {
 				enabled = true,
@@ -592,6 +686,8 @@ require("lazy").setup({
 			--    That is to say, every time a new file is opened that is associated with
 			--    an lsp (for example, opening `main.rs` is associated with `rust_analyzer`) this
 			--    function will be executed to configure the current buffer
+
+			vim.lsp.log.set_level("info")
 			vim.api.nvim_create_autocmd("LspAttach", {
 				group = vim.api.nvim_create_augroup("kickstart-lsp-attach", { clear = true }),
 				callback = function(event)
@@ -661,7 +757,7 @@ require("lazy").setup({
 
 					local client = vim.lsp.get_client_by_id(event.data.client_id)
 
-					if client and client.server_capabilities.documentHighlightProvider then
+					--[[ if client and client.server_capabilities.documentHighlightProvider then
 						vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
 							buffer = event.buf,
 							callback = vim.lsp.buf.document_highlight,
@@ -671,7 +767,7 @@ require("lazy").setup({
 							buffer = event.buf,
 							callback = vim.lsp.buf.clear_references,
 						})
-					end
+					end ]]
 				end,
 			})
 
@@ -693,15 +789,27 @@ require("lazy").setup({
 			--  - capabilities (table): Override fields in capabilities. Can be used to disable certain LSP features.
 			--  - settings (table): Override the default settings passed when initializing the server.
 			--        For example, to see the options for `lua_ls`, you could go to: https://luals.github.io/wiki/settings/
-
-			local servers = {
-				ols = {
-					odin_command = "/mnt/e/Projects/Odin/src/odin.exe",
+			local util = require("lspconfig.util")
+			vim.lsp.enable("openedge")
+			vim.lsp.enable("ccls")
+			vim.lsp.config("ols", {
+				filetypes = { "odin" },
+				root_dir = function(bufnr, on_dir)
+					local fname = vim.api.nvim_buf_get_name(bufnr)
+					on_dir(util.root_pattern("ols.json", ".git", "*.odin")(fname))
+				end,
+				settings = {
+					odin_command = "/home/tyler/projects/Odin/src/odin",
 					enable_snippets = true,
-					enable_semantic_tokens = true,
+					enable_semantic_tokens = false,
 					enable_hover = true,
 					enable_inlay_hints = true,
+					enable_format = true,
+					tabs = false,
+					spaces = 4,
 				},
+			})
+			local servers = {
 				-- clangd = {},
 				-- gopls = {},
 				-- pyright = {},
@@ -867,11 +975,11 @@ require("lazy").setup({
 				-- chosen, you will need to read `:help ins-completion`
 				--
 				-- No, but seriously. Please read `:help ins-completion`, it is really good!
-				mapping = cmp.mapping.preset.insert({
+				mapping = {
 					-- Select the [n]ext item
-					["<C-n>"] = cmp.mapping.select_next_item(),
+					["<C-j>"] = cmp.mapping.select_next_item(),
 					-- Select the [p]revious item
-					["<C-p>"] = cmp.mapping.select_prev_item(),
+					["<C-k>"] = cmp.mapping.select_prev_item(),
 
 					-- Scroll the documentation window [b]ack / [f]orward
 					["<C-b>"] = cmp.mapping.scroll_docs(-4),
@@ -880,7 +988,14 @@ require("lazy").setup({
 					-- Accept ([y]es) the completion.
 					--  This will auto-import if your LSP supports it.
 					--  This will expand snippets if the LSP sent a snippet.
-					["<C-y>"] = cmp.mapping.confirm({ select = true }),
+					-- ["<C-y>"] = cmp.mapping.confirm({ select = true }),
+					["<Tab>"] = function(fallback)
+						if cmp.visible() then
+							cmp.confirm({ select = true })
+						else
+							fallback()
+						end
+					end,
 
 					-- Manually trigger a completion from nvim-cmp.
 					--  Generally you don't need this, because nvim-cmp will display
@@ -910,7 +1025,7 @@ require("lazy").setup({
 					-- For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
 
 					--    https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
-				}),
+				},
 				sources = {
 
 					{ name = "nvim_lsp" },
@@ -926,14 +1041,42 @@ require("lazy").setup({
 		-- change the command in the config to whatever the name of that colorscheme is.
 		--
 		-- If you want to see what colorschemes are already installed, you can use `:Telescope colorscheme`.
-		"folke/tokyonight.nvim",
+
+		--"folke/tokyonight.nvim",
+		--"sainnhe/everforest",
+		--"RostislavArts/naysayer.nvim",
+		"rebelot/kanagawa.nvim",
 
 		priority = 1000, -- Make sure to load this before all the other start plugins.
 		init = function()
 			-- Load the colorscheme here.
 			-- Like many other themes, this one has different styles, and you could load
 			-- any other, such as 'tokyonight-storm', 'tokyonight-moon', or 'tokyonight-day'.
-			vim.cmd.colorscheme("tokyonight-night")
+			--
+			-- vim.cmd.colorscheme("tokyonight-night")
+			--
+			-- vim.g.everforest_background = "soft"
+			-- vim.g.everforest_diagnostic_text_highlight = 1
+			-- vim.cmd.colorscheme("everforest")
+			--
+			-- vim.cmd.colorscheme("naysayer")
+			--
+			require("kanagawa").setup({
+				compile = false, -- enable compiling the colorscheme
+				undercurl = true, -- enable undercurls
+				commentStyle = { italic = true },
+				keywordStyle = { italic = false },
+				statementStyle = { bold = true },
+				transparent = true, -- do not set background color
+				dimInactive = false, -- dim inactive window `:h hl-NormalNC`
+				terminalColors = true, -- define vim.g.terminal_color_{0,17}
+				theme = "wave", -- Load "wave" theme
+				background = { -- map the value of 'background' option to a theme
+					dark = "wave", -- try "dragon" !
+					light = "lotus",
+				},
+			})
+			vim.cmd.colorscheme("kanagawa")
 
 			-- You can configure highlights by doing something like:
 			vim.cmd.hi("Comment gui=none")
@@ -1068,5 +1211,8 @@ require("lazy").setup({
 	},
 })
 
+vim.opt.shiftwidth = 0
+vim.opt.tabstop = 4
+vim.filetype.add({ extension = { p = "progress", w = "progress", i = "progress", t = "progress", cls = "progress" } })
 -- The line beneath this is called `modeline`. See `:help modeline`
 -- vim: ts=2 sts=2 sw=2 et
